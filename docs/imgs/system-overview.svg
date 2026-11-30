@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="520" viewBox="0 0 1100 520" role="img" aria-labelledby="title desc">
+  <title id="title">简单计算机系统结构</title>
+  <desc id="desc">CPU 通过 16 位系统总线连接内存、显示器和键盘。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#245b8f"/></marker>
+    <style>
+      .box{stroke:#245b8f;stroke-width:3;rx:16}.label{font:600 24px sans-serif;fill:#17324d}.small{font:18px sans-serif;fill:#36566f}.wire{stroke:#245b8f;stroke-width:5;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1100" height="520" fill="#f4f8fb"/>
+  <text x="52" y="58" class="label" font-size="32">一台 16 位教学计算机</text>
+  <text x="52" y="90" class="small">地址、数据和控制信号在总线上流动</text>
+  <rect x="60" y="170" width="240" height="150" fill="#d6ebff" class="box"/>
+  <text x="180" y="235" text-anchor="middle" class="label">CPU</text>
+  <text x="180" y="270" text-anchor="middle" class="small">PC · A · Z</text>
+  <rect x="430" y="145" width="260" height="200" fill="#dff4e7" class="box"/>
+  <text x="560" y="215" text-anchor="middle" class="label">系统总线</text>
+  <text x="560" y="250" text-anchor="middle" class="small">16 位地址 / 数据</text>
+  <text x="560" y="280" text-anchor="middle" class="small">读写 · 片选</text>
+  <rect x="820" y="90" width="220" height="120" fill="#fff0c9" class="box"/>
+  <text x="930" y="150" text-anchor="middle" class="label">64K RAM</text>
+  <text x="930" y="180" text-anchor="middle" class="small">程序与数据</text>
+  <rect x="820" y="250" width="220" height="100" fill="#ffe0d6" class="box"/>
+  <text x="930" y="300" text-anchor="middle" class="label">显示器</text>
+  <text x="930" y="327" text-anchor="middle" class="small">0x0FF0</text>
+  <rect x="820" y="390" width="220" height="80" fill="#eadcff" class="box"/>
+  <text x="930" y="438" text-anchor="middle" class="label">键盘 0x0FE0</text>
+  <path d="M300 245 H430" class="wire"/>
+  <path d="M690 190 H820" class="wire"/>
+  <path d="M690 290 H820" class="wire"/>
+  <path d="M690 335 C750 335 760 430 820 430" class="wire"/>
+  <text x="345" y="225" class="small">取指 / 写回</text>
+  <text x="710" y="175" class="small">地址解码</text>
+  <text x="710" y="278" class="small">内存映射 I/O</text>
+</svg>

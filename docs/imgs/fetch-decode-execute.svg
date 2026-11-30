@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="420" viewBox="0 0 1100 420" role="img" aria-labelledby="title desc">
+  <title id="title">CPU 取指译码执行循环</title>
+  <desc id="desc">程序计数器指向内存，指令经过译码和执行后更新寄存器，再回到下一条指令。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#6b4ca0"/></marker>
+    <style>
+      .box{stroke:#6b4ca0;stroke-width:3;rx:16}.label{font:600 25px sans-serif;fill:#33234e}.small{font:18px sans-serif;fill:#594977}.wire{stroke:#6b4ca0;stroke-width:5;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1100" height="420" fill="#faf7ff"/>
+  <text x="55" y="58" class="label" font-size="32">每一个时钟周期都重复这个循环</text>
+  <rect x="60" y="150" width="220" height="120" fill="#e6dcff" class="box"/>
+  <text x="170" y="200" text-anchor="middle" class="label">取指 Fetch</text>
+  <text x="170" y="232" text-anchor="middle" class="small">word = bus.Read(PC)</text>
+  <rect x="440" y="150" width="220" height="120" fill="#e9e4ff" class="box"/>
+  <text x="550" y="200" text-anchor="middle" class="label">译码 Decode</text>
+  <text x="550" y="232" text-anchor="middle" class="small">opcode + operand</text>
+  <rect x="820" y="150" width="220" height="120" fill="#ded0ff" class="box"/>
+  <text x="930" y="200" text-anchor="middle" class="label">执行 Execute</text>
+  <text x="930" y="232" text-anchor="middle" class="small">更新 A / PC / Z</text>
+  <path d="M280 210 H440" class="wire"/>
+  <path d="M660 210 H820" class="wire"/>
+  <path d="M930 270 V350 H170 V270" class="wire"/>
+  <text x="335" y="190" class="small">16 位指令</text>
+  <text x="700" y="190" class="small">控制信号</text>
+  <text x="385" y="335" class="small">PC = PC + 1，或跳转到新地址</text>
+</svg>
