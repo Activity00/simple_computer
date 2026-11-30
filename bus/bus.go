@@ -1,135 +1,179 @@
 package bus
 
 import (
-	"../circuit"
-	"../utils"
+	"fmt"
+	"sync"
 )
 
-const AddrWidth int = 30 // 地址总线位宽
-const DataWidth int = 32 // 数据总线位宽
-const MasterCh uint8 = 4
+const (
+	AddrWidth = 16
+	DataWidth = 16
+	MasterCh  = 4
+)
 
-//总线顶层模块
+// Device is a memory-mapped component on the system bus.
+type Device interface {
+	Read(address uint16) (uint16, error)
+	Write(address, value uint16) error
+}
+
+type mapping struct {
+	start  uint16
+	end    uint16
+	device Device
+}
+
+// Bus models address, data, and control signals in one synchronous transfer.
+// The latest mapping has priority, which lets an I/O device overlay RAM.
 type Bus struct {
-	/**总线信号线**/
-	// 控制总线
-	clkWire   circuit.Wire   // 同步信号
-	reqWires  []circuit.Wire // 请求总线使用权
-	grantWire []circuit.Wire // 总线使用许可信号
-	csWire    circuit.Wire   // 从属访问选择信号
-	asWire    circuit.Wire   // 访问有效表示信号
-	rwWire    circuit.Wire   // 访问方式表示信号
-	rdyWire   circuit.Wire   // 访问结束表示信号
-	// 地址总线信号
-	addrWires []circuit.Wire
-	// 数据总线
-	rdDataWires []circuit.Wire // 读取数据
-	wrDataWires []circuit.Wire // 写入数据
+	width int
 
-	masters map[uint8]*utils.Master // 主控
+	mu       sync.Mutex
+	address  uint16
+	data     uint16
+	read     bool
+	transfer uint64
+	mappings []mapping
 
-	arbiter   *Arbiter //总线仲裁器
-	masterMux *MasterMux
-	slaveMux  *SlaveMux
-	addrDec   *AddrDec
+	requests [MasterCh]bool
+	grants   [MasterCh]bool
 }
 
 func NewBus(width int) *Bus {
-	bus := new(Bus)
-
-	bus.clkWire = *circuit.NewWire("clk", false)
-	//for i := uint8(0); i < MasterCh; i++ {
-	//	bus.reqWires[i] = *circuit.NewWire("req", false)
-	//}
-
-	bus.csWire = *circuit.NewWire("cs", false)
-	bus.asWire = *circuit.NewWire("as", false)
-	bus.rwWire = *circuit.NewWire("rw", false)
-
-	bus.addrWires = make([]circuit.Wire, AddrWidth)
-	for i := 0; i < AddrWidth; i++ {
-		bus.addrWires[i] = *circuit.NewWire("addr_"+string(i), false)
+	if width <= 0 || width > DataWidth {
+		width = DataWidth
 	}
+	return &Bus{width: width}
+}
 
-	bus.rdDataWires = make([]circuit.Wire, DataWidth)
-	for i := 0; i < DataWidth; i++ {
-		bus.rdDataWires[i] = *circuit.NewWire("rd"+string(i), false)
+func (b *Bus) MapDevice(start, end uint16, device Device) error {
+	if start > end {
+		return fmt.Errorf("invalid device range 0x%04X-0x%04X", start, end)
 	}
-	bus.wrDataWires = make([]circuit.Wire, DataWidth)
-	for i := 0; i < DataWidth; i++ {
-		bus.wrDataWires[i] = *circuit.NewWire("wr"+string(i), false)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.mappings = append(b.mappings, mapping{start: start, end: end, device: device})
+	return nil
+}
+
+func (b *Bus) Read(address uint16) (uint16, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	device, offset, err := b.route(address)
+	if err != nil {
+		return 0, err
 	}
-
-	bus.arbiter = NewArbiter(bus)
-	bus.masterMux = NewMasterMux(bus)
-	bus.slaveMux = NewSlaveMux(bus)
-	bus.addrDec = NewAddrDec(bus)
-	return bus
+	b.address = address
+	b.read = true
+	b.transfer++
+	b.data, err = device.Read(offset)
+	return b.data, err
 }
 
-// 同步信号
-func (bus *Bus) SyncClockWire(value bool) {
-	bus.clkWire.Update(value)
-}
-
-// 总线主控输出信号
-func (bus *Bus) MasterInputWires(addr int, cs bool, as bool, rw bool, wrData int32) {
-
-}
-
-//总线从属输出信号
-func (bus *Bus) SlaveOutputWires(addr int, cs bool, as bool, rw bool, wrData int32) {
-
-}
-
-func (bus *Bus) SetAddrValue(value uint16) {
-	// 总线 16 bit 设置
-	var x = 0
-	for i := AddrWidth - 1; i >= 0; i-- {
-		// i << x 表示 当前位1其他0 eg： 1 << 4  0000 0001 << 4 => 0001 0000
-		// value & x 表示取二进制各位&操作	eg： 1111 (15) & 1000 (8) => 1000 (8)
-		r := value & (1 << uint16(x))
-		if r != 0 {
-			bus.SetAddrInputWire(i, true)
-		} else {
-			bus.SetAddrInputWire(i, false)
-		}
-		x++
+func (b *Bus) Write(address, value uint16) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	device, offset, err := b.route(address)
+	if err != nil {
+		return err
 	}
+	b.address = address
+	b.data = value
+	b.read = false
+	b.transfer++
+	return device.Write(offset, value)
 }
 
-func (bus *Bus) SetDataValue(value uint16) {
-	// 总线 16 bit 设置
-	var x = 0
-	for i := DataWidth - 1; i >= 0; i-- {
-		// i << x 表示 当前位1其他0 eg： 1 << 4  0000 0001 << 4 => 0001 0000
-		// value & x 表示取二进制各位&操作	eg： 1111 (15) & 1000 (8) => 1000 (8)
-		r := value & (1 << uint16(x))
-		if r != 0 {
-			//bus.SetDataInputWire(i, true)
-		} else {
-			//bus.SetDataInputWire(i, false)
-		}
-		x++
-	}
-}
-
-func (bus *Bus) String() string {
-	result := ""
-	for i := 0; i < AddrWidth; i++ {
-		if bus.GetAddrOutputWire(i) {
-			result += "1"
-		} else {
-			result += "0"
+func (b *Bus) route(address uint16) (Device, uint16, error) {
+	for index := len(b.mappings) - 1; index >= 0; index-- {
+		item := b.mappings[index]
+		if address >= item.start && address <= item.end {
+			return item.device, address - item.start, nil
 		}
 	}
-	return result
+	return nil, 0, fmt.Errorf("bus has no device at address 0x%04X", address)
 }
 
-func (bus *Bus) SetAddrInputWire(index int, value bool) {
-	bus.addrWires[index].Update(value)
+func (b *Bus) Address() uint16 {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.address
 }
 
-func (bus *Bus) GetAddrOutputWire(index int) bool {
-	return bus.addrWires[index].Get()
+func (b *Bus) Data() uint16 {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.data
 }
+
+func (b *Bus) TransferCount() uint64 {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.transfer
+}
+
+func (b *Bus) IsRead() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.read
+}
+
+func (b *Bus) Request(master uint8) bool {
+	if master >= MasterCh {
+		return false
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.requests[master] = true
+	for offset := uint8(0); offset < MasterCh; offset++ {
+		candidate := (master + offset) % MasterCh
+		if b.requests[candidate] {
+			b.grants[candidate] = true
+			return candidate == master
+		}
+	}
+	return false
+}
+
+func (b *Bus) Release(master uint8) {
+	if master >= MasterCh {
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.requests[master] = false
+	b.grants[master] = false
+}
+
+func (b *Bus) Granted(master uint8) bool {
+	if master >= MasterCh {
+		return false
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.grants[master]
+}
+
+func (b *Bus) SetAddrValue(value uint16) { b.address = value }
+
+func (b *Bus) SetDataValue(value uint16) { b.data = value }
+
+func (b *Bus) SetAddrInputWire(index int, value bool) {
+	if index < 0 || index >= AddrWidth {
+		return
+	}
+	if value {
+		b.address |= 1 << uint(index)
+	} else {
+		b.address &^= 1 << uint(index)
+	}
+}
+
+func (b *Bus) GetAddrOutputWire(index int) bool {
+	if index < 0 || index >= AddrWidth {
+		return false
+	}
+	return b.address&(1<<uint(index)) != 0
+}
+
+func (b *Bus) String() string { return fmt.Sprintf("%016b", b.address) }

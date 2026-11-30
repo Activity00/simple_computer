@@ -1,21 +1,27 @@
 package utils
 
-import "../bus"
+import "simple_computer/bus"
 
 type MasterInterface interface {
 	SendRequestWire(value bool)
-	GrandSuccess()
+	GrantSuccess() bool
 }
 
-// 主控设备抽象 所有主控设备如cpu的抽象
 type Master struct {
-	bus *bus.Bus
+	Bus   *bus.Bus
+	ID    uint8
+	grant bool
 }
 
-func (master *Master) SendRequestWires(value bool) {
-	master.bus.ArbitrateWire(master, value)
+func NewMaster(systemBus *bus.Bus, id uint8) *Master { return &Master{Bus: systemBus, ID: id} }
+
+func (master *Master) SendRequestWire(value bool) {
+	if value {
+		master.grant = master.Bus.Request(master.ID)
+		return
+	}
+	master.Bus.Release(master.ID)
+	master.grant = false
 }
 
-func (master *Master) GrandSuccess() {
-
-}
+func (master *Master) GrantSuccess() bool { return master.grant }

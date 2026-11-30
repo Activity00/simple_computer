@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="620" viewBox="0 0 760 620" role="img" aria-labelledby="title desc">
+  <title id="title">16 位地址空间</title>
+  <desc id="desc">从 0x0000 到 0xFFFF 的 RAM 地址空间，其中 0x0FE0 和 0x0FF0 被键盘和显示器覆盖。</desc>
+  <style>
+    .label{font:600 24px sans-serif;fill:#17324d}.small{font:18px sans-serif;fill:#36566f}.ram{fill:#dff4e7;stroke:#2e8051;stroke-width:3}.io{fill:#ffe0d6;stroke:#b65c3f;stroke-width:3}
+  </style>
+  <rect width="760" height="620" fill="#f4f8fb"/>
+  <text x="55" y="52" class="label" font-size="30">16 位地址空间</text>
+  <text x="55" y="84" class="small">后注册的 I/O 映射覆盖 RAM 的同一地址</text>
+  <rect x="150" y="120" width="330" height="430" class="ram" rx="14"/>
+  <text x="315" y="335" text-anchor="middle" class="label">RAM</text>
+  <text x="315" y="368" text-anchor="middle" class="small">0x0000 – 0xFFFF</text>
+  <rect x="150" y="275" width="330" height="42" class="io" rx="8"/>
+  <text x="510" y="303" class="small">键盘 0x0FE0</text>
+  <line x1="480" y1="296" x2="505" y2="296" stroke="#b65c3f" stroke-width="3"/>
+  <rect x="150" y="327" width="330" height="42" class="io" rx="8"/>
+  <text x="510" y="355" class="small">显示器 0x0FF0</text>
+  <line x1="480" y1="348" x2="505" y2="348" stroke="#b65c3f" stroke-width="3"/>
+  <text x="85" y="130" class="small">0x0000</text>
+  <text x="85" y="555" class="small">0xFFFF</text>
+  <path d="M120 120 V550" stroke="#245b8f" stroke-width="3"/>
+  <path d="M112 120 H128 M112 550 H128" stroke="#245b8f" stroke-width="3"/>
+</svg>
