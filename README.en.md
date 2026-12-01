@@ -46,7 +46,7 @@ registers: PC=0x0023 A=0x000A Z=false
 | `bus` | 16-bit address/data bus, device mapping, and bus requests |
 | `memory` | 64K words of 16-bit RAM |
 | `cpu` | Fetch, decode, execute cycle, and registers |
-| `io` | Keyboard input and memory-mapped display output |
+| `io` | Keyboard input, character display, and memory-mapped framebuffer |
 | `computer` | Connects all components into a complete computer |
 | `programs/snake` | Machine-code generator for Snake running on the simulated CPU |
 | `cmd/snake` | Browser canvas host and keyboard HTTP interface |
@@ -62,7 +62,7 @@ registers: PC=0x0023 A=0x000A Z=false
 
 ## Design choices
 
-This is an educational model focused on a complete, observable data path. The CPU has an accumulator `A`, a program counter `PC`, and a zero flag `Z`. Each instruction occupies one 16-bit word. The top 4 bits hold the opcode, and the lower 12 bits hold an immediate value or address.
+This is an educational model focused on a complete, observable data path. The CPU has an accumulator `A`, an index register `X`, a program counter `PC`, and a zero flag `Z`. Each instruction occupies one 16-bit word. The top 4 bits hold the opcode, and the lower 12 bits hold an immediate value or address. `X` works with indirect addressing instructions for dynamic pixel addresses and the Snake body array.
 
 The display receives characters at address `0x0FF0`. When the CPU executes `OUT 0x0FF0`, the bus sends the low 8 bits of the accumulator to the display adapter. The keyboard is mapped to `0x0FE0` and returns the next queued key code when read.
 
@@ -74,4 +74,4 @@ The Snake moves approximately every `250 ms`. Each movement cycle reads the keyb
 
 ## Extending the model
 
-The implementation is intentionally small so that each step can be inspected. Natural next steps include adding a stack and `CALL/RET`, a pixel-based display, timer interrupts, an assembler, and a ROM boot sequence.
+The implementation is intentionally small so that each step can be inspected. Natural next steps include adding a stack and `CALL/RET`, Snake growth and collision detection, timer interrupts, an assembler, and a ROM boot sequence.
