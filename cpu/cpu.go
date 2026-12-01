@@ -22,11 +22,16 @@ const (
 	HLT
 	SUB
 	XOR
+	TAX
+	LDAIndirect
+	STAIndirect
+	JNZ
 )
 
 type Registers struct {
 	PC uint16
 	A  uint16
+	X  uint16
 	Z  bool
 }
 
@@ -134,6 +139,22 @@ func (c *CPU) Step() error {
 		c.regs.A -= operand
 	case XOR:
 		c.regs.A ^= operand
+	case TAX:
+		c.regs.X = c.regs.A
+	case LDAIndirect:
+		value, err := c.bus.Read(c.regs.X)
+		if err != nil {
+			return c.fail(err)
+		}
+		c.regs.A = value
+	case STAIndirect:
+		if err := c.bus.Write(c.regs.X, c.regs.A); err != nil {
+			return c.fail(err)
+		}
+	case JNZ:
+		if !c.regs.Z {
+			c.regs.PC = operand
+		}
 	default:
 		return c.fail(fmt.Errorf("unknown opcode 0x%X at PC 0x%04X", op, pc))
 	}

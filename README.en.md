@@ -17,6 +17,18 @@ go test ./...
 go run .
 ```
 
+Start the browser-based visual display and Snake:
+
+```bash
+go run ./cmd/snake
+```
+
+Then open `http://localhost:8080`. If the port is busy, choose another one:
+
+```bash
+go run ./cmd/snake -addr :18080
+```
+
 The program prints:
 
 ```text
@@ -36,6 +48,8 @@ registers: PC=0x0023 A=0x000A Z=false
 | `cpu` | Fetch, decode, execute cycle, and registers |
 | `io` | Keyboard input and memory-mapped display output |
 | `computer` | Connects all components into a complete computer |
+| `programs/snake` | Machine-code generator for Snake running on the simulated CPU |
+| `cmd/snake` | Browser canvas host and keyboard HTTP interface |
 | `main.go` | Powers on the computer and prints the execution result |
 
 ## Suggested learning path
@@ -53,6 +67,8 @@ This is an educational model focused on a complete, observable data path. The CP
 The display receives characters at address `0x0FF0`. When the CPU executes `OUT 0x0FF0`, the bus sends the low 8 bits of the accumulator to the display adapter. The keyboard is mapped to `0x0FE0` and returns the next queued key code when read.
 
 More explanations and diagrams are available in [`docs/`](docs/README.md).
+
+The browser version does not draw the snake in host-side game logic. The simulated CPU writes colors to the 32×24 framebuffer at `0x0800–0x09FF` and writes a present signal to `0x0FF1`; the host page only displays that framebuffer and sends keyboard values into the keyboard queue.
 
 ## Extending the model
 

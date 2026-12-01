@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simple Computer Snake</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #10151d; color: #e8eef5; }
+    main { width: min(92vw, 720px); }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p { margin: 0 0 16px; color: #9fb0c2; }
+    canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; background: #071016; border: 1px solid #314354; box-shadow: 0 18px 50px #0008; }
+    .status { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; color: #9fb0c2; font-size: 14px; }
+    kbd { padding: 2px 6px; border: 1px solid #506579; border-radius: 4px; color: #e8eef5; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Snake on the simulated computer</h1>
+    <p>Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys. The guest CPU owns movement and drawing.</p>
+    <canvas id="screen" width="640" height="480" aria-label="Snake game screen"></canvas>
+    <div class="status"><span id="status">Waiting for the first frame…</span><span>32 × 24 guest pixels</span></div>
+  </main>
+  <script>
+    const canvas = document.getElementById('screen');
+    const context = canvas.getContext('2d');
+    const status = document.getElementById('status');
+    const palette = ['#071016', '#34d399', '#f8fafc', '#fb7185'];
+
+    async function draw() {
+      try {
+        const response = await fetch('/frame', { cache: 'no-store' });
+        const frame = await response.json();
+        const cellWidth = canvas.width / frame.width;
+        const cellHeight = canvas.height / frame.height;
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        frame.pixels.forEach((value, index) => {
+          const x = index % frame.width;
+          const y = Math.floor(index / frame.width);
+          context.fillStyle = palette[value] || palette[0];
+          context.fillRect(x * cellWidth, y * cellHeight, cellWidth, cellHeight);
+        });
+        status.textContent = `Frame ${frame.sequence} · running on the guest CPU`;
+      } catch (error) {
+        status.textContent = 'Waiting for simulator…';
+      }
+    }
+
+    document.addEventListener('keydown', event => {
+      const keys = { ArrowUp: 1, ArrowDown: 2, ArrowLeft: 3, ArrowRight: 4, w: 1, s: 2, a: 3, d: 4 };
+      const value = keys[event.key] || keys[event.key.toLowerCase()];
+      if (!value) return;
+      event.preventDefault();
+      fetch(`/input?key=${value}`, { method: 'POST' }).catch(() => {});
+    });
+
+    draw();
+    setInterval(draw, 100);
+  </script>
+</body>
+</html>

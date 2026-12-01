@@ -29,6 +29,10 @@
 | `0x9` | `HLT` | 停机 |
 | `0xA` | `SUB value` | `A = A - value` |
 | `0xB` | `XOR value` | `A = A XOR value` |
+| `0xC` | `TAX` | `X = A` |
+| `0xD` | `LDAIndirect` | `A = memory[X]` |
+| `0xE` | `STAIndirect` | `memory[X] = A` |
+| `0xF` | `JNZ address` | `Z=0` 时跳转 |
 
 ## 取指—译码—执行
 
@@ -40,6 +44,8 @@
 4. 执行操作码。跳转指令可以覆盖刚刚加一后的 `PC`。
 5. 根据 `A == 0` 更新零标志 `Z`。
 6. 记录一条 `Trace`，便于文档和测试检查状态变化。
+
+为了支持动态像素地址和蛇身数组，CPU 还有一个 `X` 索引寄存器。`TAX` 把累加器复制到 `X`，随后 `LDAIndirect` 和 `STAIndirect` 可以访问 `memory[X]`。
 
 ## 一段机器码
 
