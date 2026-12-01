@@ -70,6 +70,8 @@ More explanations and diagrams are available in [`docs/`](docs/README.md).
 
 The browser version does not draw the snake in host-side game logic. The simulated CPU writes colors to the 32×24 framebuffer at `0x0800–0x09FF` and writes a present signal to `0x0FF1`; the host page only displays that framebuffer and sends keyboard values into the keyboard queue.
 
+The Snake moves approximately every `250 ms`. Each movement cycle reads the keyboard port once before checking the direction value, so the arrow keys and `W/A/S/D` controls work consistently.
+
 ## Extending the model
 
 The implementation is intentionally small so that each step can be inspected. Natural next steps include adding a stack and `CALL/RET`, a pixel-based display, timer interrupts, an assembler, and a ROM boot sequence.

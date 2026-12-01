@@ -14,6 +14,8 @@ const (
 	headPosAddress   = 0x0204
 	tailPosAddress   = 0x0205
 	foodStateAddress = 0x0206
+	inputAddress     = 0x0207
+	delayAddress     = 0x0208
 
 	bodyBase = 0x0300
 
@@ -24,6 +26,7 @@ const (
 
 	initialHeadIndex = 5*io.FramebufferWidth + 5
 	snakeLength      = 5
+	moveDelayTicks   = 120
 )
 
 const (
@@ -119,15 +122,17 @@ func Program() ([]uint16, error) {
 
 	a.label("loop")
 	a.emit(cpu.IN, io.KeyboardAddress)
+	a.emit(cpu.STA, inputAddress)
+	a.emit(cpu.LDA, inputAddress)
 	a.emit(cpu.SUB, keyUp)
 	a.jump(cpu.JZ, "setUp")
-	a.emit(cpu.IN, io.KeyboardAddress)
+	a.emit(cpu.LDA, inputAddress)
 	a.emit(cpu.SUB, keyDown)
 	a.jump(cpu.JZ, "setDown")
-	a.emit(cpu.IN, io.KeyboardAddress)
+	a.emit(cpu.LDA, inputAddress)
 	a.emit(cpu.SUB, keyLeft)
 	a.jump(cpu.JZ, "setLeft")
-	a.emit(cpu.IN, io.KeyboardAddress)
+	a.emit(cpu.LDA, inputAddress)
 	a.emit(cpu.SUB, keyRight)
 	a.jump(cpu.JZ, "setRight")
 	a.jump(cpu.JMP, "eraseTail")
@@ -293,6 +298,12 @@ func Program() ([]uint16, error) {
 	a.label("present")
 	a.emit(cpu.LDI, 0)
 	a.emit(cpu.OUT, io.VideoPresentAddress)
+	a.set(delayAddress, moveDelayTicks)
+	a.label("delay")
+	a.emit(cpu.LDA, delayAddress)
+	a.emit(cpu.SUB, 1)
+	a.emit(cpu.STA, delayAddress)
+	a.jump(cpu.JNZ, "delay")
 	a.jump(cpu.JMP, "loop")
 
 	return a.finish()
