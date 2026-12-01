@@ -1,11 +1,13 @@
 package computer
 
 import (
+	"context"
 	"fmt"
 	"simple_computer/bus"
 	"simple_computer/cpu"
 	"simple_computer/io"
 	"simple_computer/memory"
+	"time"
 )
 
 const DefaultMaxSteps = 256
@@ -16,10 +18,16 @@ type Computer struct {
 	Memory   *memory.Memory64K
 	Display  *io.DisplayAdapter
 	Keyboard *io.KeyboardAdapter
+	Video    *io.FramebufferAdapter
 
 	screenChannel chan *[160][240]byte
 	quitChannel   chan bool
 }
+
+const (
+	VisualWidth  = io.FramebufferWidth
+	VisualHeight = io.FramebufferHeight
+)
 
 type RunResult struct {
 	Output    string
@@ -48,6 +56,17 @@ func NewComputer(screenChannel chan *[160][240]byte, quitChannel chan bool) *Com
 	return machine
 }
 
+// NewVisualComputer adds a color framebuffer and a present register to the
+// basic computer. The guest still reaches both through the system bus.
+func NewVisualComputer(frames chan io.Frame) *Computer {
+	machine := NewComputer(nil, nil)
+	machine.Video = io.NewFramebufferAdapter(frames)
+	videoControl := io.NewVideoControl(machine.Video)
+	_ = machine.Bus.MapDevice(io.FramebufferBase, io.FramebufferBase+io.FramebufferSize-1, machine.Video)
+	_ = machine.Bus.MapDevice(io.VideoPresentAddress, io.VideoPresentAddress, videoControl)
+	return machine
+}
+
 func DemoProgram() []uint16 {
 	message := "HELLO, COMPUTER!\n"
 	program := make([]uint16, 0, len(message)*2+1)
@@ -68,14 +87,49 @@ func (c *Computer) PowerUp() RunResult {
 }
 
 func (c *Computer) Run(program []uint16, maxSteps uint64) (RunResult, error) {
-	if err := c.Memory.Load(0, program); err != nil {
+	if err := c.Load(program); err != nil {
 		return RunResult{}, err
 	}
 	startTransfers := c.Bus.TransferCount()
 	c.Display.Reset()
-	c.CPU.Reset()
 	if err := c.CPU.Run(maxSteps); err != nil {
 		return RunResult{}, fmt.Errorf("run computer: %w", err)
 	}
 	return RunResult{Output: c.Display.Text(), Steps: c.CPU.Steps(), Transfers: c.Bus.TransferCount() - startTransfers, Registers: c.CPU.Registers()}, nil
+}
+
+func (c *Computer) Load(program []uint16) error {
+	if err := c.Memory.Load(0, program); err != nil {
+		return err
+	}
+	c.CPU.Reset()
+	return nil
+}
+
+// RunInteractive executes a guest that intentionally keeps running, such as
+// the snake game, until its context is cancelled or the CPU reports an error.
+func (c *Computer) RunInteractive(ctx context.Context, program []uint16, stepDelay time.Duration) error {
+	if err := c.Load(program); err != nil {
+		return err
+	}
+	if stepDelay < 0 {
+		stepDelay = 0
+	}
+	for {
+		if err := c.CPU.Step(); err != nil {
+			return err
+		}
+		if c.CPU.Halted() {
+			return nil
+		}
+		timer := time.NewTimer(stepDelay)
+		select {
+		case <-ctx.Done():
+			if !timer.Stop() {
+				<-timer.C
+			}
+			return nil
+		case <-timer.C:
+		}
+	}
 }

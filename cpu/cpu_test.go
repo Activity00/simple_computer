@@ -35,3 +35,30 @@ func TestCPUAddsAndStores(t *testing.T) {
 		t.Fatalf("stored value = %d, %v", value, err)
 	}
 }
+
+func TestCPUIndirectMemoryAndConditionalJump(t *testing.T) {
+	systemBus := bus.NewBus(16)
+	ram := memory.NewMemory64K(systemBus)
+	program := []uint16{
+		Encode(LDI, 0x0200),
+		Encode(TAX, 0),
+		Encode(LDI, 0x0123),
+		Encode(STAIndirect, 0),
+		Encode(LDA, 0x0200),
+		Encode(JNZ, 8),
+		Encode(HLT, 0),
+		Encode(NOP, 0),
+		Encode(LDI, 0x0042),
+		Encode(HLT, 0),
+	}
+	if err := ram.Load(0, program); err != nil {
+		t.Fatal(err)
+	}
+	processor := NewCPU(systemBus, ram)
+	if err := processor.Run(20); err != nil {
+		t.Fatal(err)
+	}
+	if processor.Registers().A != 0x0042 || processor.Registers().X != 0x0200 {
+		t.Fatalf("unexpected registers: %+v", processor.Registers())
+	}
+}
